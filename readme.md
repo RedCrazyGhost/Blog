@@ -21,9 +21,9 @@
 - Pinia + 变量状态管理
 - Bootstrap - 现成功能 + 样式
 - fontawesome - icon
-  > [添加依赖](https://fontawesome.com/v6/docs/web/use-with/vue/)
-  > [设置配置](https://fontawesome.com/v6/docs/web/use-with/vue/add-icons)
-  > [样式修改](https://fontawesome.com/v6/docs/web/use-with/vue/style)
+  > [添加依赖](https://docs.fontawesome.com/web/use-with/vue/)
+  > [设置配置](https://docs.fontawesome.com/web/use-with/vue/add-icons)
+  > [样式修改](https://docs.fontawesome.com/web/use-with/vue/style)
   >
 - octokit - github 官方SDK
 - mermaid - markdown 制图
