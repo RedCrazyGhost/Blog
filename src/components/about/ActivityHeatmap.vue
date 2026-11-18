@@ -5,10 +5,6 @@
     role="group"
     aria-label="近一年活动热力图"
   >
-    <header class="heatmap__header">
-      <h2 class="heatmap__title">活动记录</h2>
-    </header>
-
     <div class="heatmap__card">
       <div
         v-if="heatmap.loading && !heatmap.loaded"
@@ -437,17 +433,6 @@ function onCellLeave() {
   --heatmap-tooltip-text: #212529;
   --heatmap-tooltip-text-muted: rgba(33, 37, 41, 0.75);
   --heatmap-hover-ring: rgba(33, 37, 41, 0.55);
-}
-
-.heatmap__header {
-  margin-bottom: 1rem;
-}
-
-.heatmap__title {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  line-height: 1.3;
 }
 
 .heatmap__card {

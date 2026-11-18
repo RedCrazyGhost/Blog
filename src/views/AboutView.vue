@@ -1,89 +1,99 @@
 <template>
-  <div class="container mx-auto px-4 py-8 max-w-3xl">
-    <section class="about-profile mb-12">
-      <h2 class="text-lg font-semibold mb-4">个人信息</h2>
-      <div class="profile-card rounded-xl border-2 p-6">
-        <div
-          class="flex flex-col sm:flex-row items-center sm:items-start gap-4"
-        >
-          <img
-            v-if="config.app.author.avatar"
-            :src="config.app.author.avatar"
-            :alt="config.app.author.name"
-            class="w-20 h-20 rounded-full object-cover flex-shrink-0"
-          />
-          <div class="flex-1 text-center sm:text-left min-w-0">
-            <div
-              class="flex flex-wrap items-center gap-2 justify-center sm:justify-start"
-            >
-              <p class="font-medium text-lg">{{ config.app.author.name }}</p>
-              <span
-                v-if="config.app.author.mbti"
-                class="rounded-full border px-2 py-0.5 text-xs opacity-90"
-                :title="`MBTI: ${config.app.author.mbti}`"
+  <div class="mx-auto px-4 py-8 max-w-5xl">
+    <div class="max-w-3xl mx-auto">
+      <section class="about-profile mb-6">
+        <h2 class="text-lg font-semibold mb-4">个人信息</h2>
+        <div class="profile-card rounded-xl border-2 p-6">
+          <div
+            class="flex flex-col sm:flex-row items-center sm:items-start gap-4"
+          >
+            <img
+              v-if="config.app.author.avatar"
+              :src="config.app.author.avatar"
+              :alt="config.app.author.name"
+              class="w-20 h-20 rounded-full object-cover flex-shrink-0"
+            />
+            <div class="flex-1 text-center sm:text-left min-w-0">
+              <div
+                class="flex flex-wrap items-center gap-2 justify-center sm:justify-start"
               >
-                {{ config.app.author.mbti }}
-              </span>
-            </div>
-            <p
-              v-if="config.app.author.bio"
-              class="text-sm mt-2 opacity-90 whitespace-pre-wrap"
-            >
-              {{ config.app.author.bio }}
-            </p>
-            <ul
-              v-if="config.app.author.links?.length"
-              class="flex flex-wrap gap-3 mt-3 justify-center sm:justify-start"
-            >
-              <li v-for="(link, i) in config.app.author.links" :key="i">
-                <a
-                  :href="link.url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-2 text-sm opacity-90 hover:opacity-100 underline"
-                >
-                  <font-awesome-icon
-                    v-if="link.icon"
-                    :icon="link.icon"
-                    class="opacity-90"
-                    size="1x"
-                  />
-                  <span>{{ link.label }}</span>
-                </a>
-              </li>
-            </ul>
-
-            <div v-if="skills.length" class="mt-4">
-              <span class="block text-sm font-semibold mb-2">个人能力</span>
-              <div class="flex flex-wrap gap-2">
+                <p class="font-medium text-lg">{{ config.app.author.name }}</p>
                 <span
-                  v-for="(s, i) in skills"
-                  :key="i"
+                  v-if="config.app.author.mbti"
                   class="rounded-full border px-2 py-0.5 text-xs opacity-90"
+                  :title="`MBTI: ${config.app.author.mbti}`"
                 >
-                  {{ s }}
+                  {{ config.app.author.mbti }}
                 </span>
+              </div>
+              <p
+                v-if="config.app.author.bio"
+                class="text-sm mt-2 opacity-90 whitespace-pre-wrap"
+              >
+                {{ config.app.author.bio }}
+              </p>
+              <ul
+                v-if="config.app.author.links?.length"
+                class="flex flex-wrap gap-3 mt-3 justify-center sm:justify-start"
+              >
+                <li v-for="(link, i) in config.app.author.links" :key="i">
+                  <a
+                    :href="link.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 text-sm opacity-90 hover:opacity-100 underline"
+                  >
+                    <font-awesome-icon
+                      v-if="link.icon"
+                      :icon="link.icon"
+                      class="opacity-90"
+                      size="1x"
+                    />
+                    <span>{{ link.label }}</span>
+                  </a>
+                </li>
+              </ul>
+
+              <div v-if="skills.length" class="mt-4">
+                <span class="block text-sm font-semibold mb-2">个人能力</span>
+                <div class="flex flex-wrap gap-2">
+                  <span
+                    v-for="(s, i) in skills"
+                    :key="i"
+                    class="rounded-full border px-2 py-0.5 text-xs opacity-90"
+                  >
+                    {{ s }}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="about-activity mb-12">
-      <ActivityHeatmap />
-    </section>
+      <section class="about-github mb-6">
+        <GithubReadmeStats />
+      </section>
+
+      <section class="about-activity mb-8">
+        <ActivityHeatmap />
+      </section>
+    </div>
 
     <section class="about-life mb-12">
-      <h2 class="text-lg font-semibold mb-6">人生经历</h2>
-      <VerticalTimeline :items="lifeItems" />
+      <h2 class="text-lg font-semibold mb-2">人生经历</h2>
+      <p class="mb-4 text-sm opacity-70">
+        一场未知旅程。与君共勉。
+      </p>
+      <VerticalGantt :items="lifeItems" />
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
 import ActivityHeatmap from "@/components/about/ActivityHeatmap.vue";
-import VerticalTimeline from "@/components/common/VerticalTimeline.vue";
+import GithubReadmeStats from "@/components/about/GithubReadmeStats.vue";
+import VerticalGantt from "@/components/about/VerticalGantt.vue";
 import type { TimelineItem } from "@/types/timeline";
 import { config } from "@/config";
 
@@ -102,10 +112,11 @@ const skills: string[] = [
 
 const workItems: TimelineItem[] = [
   {
+    lane: "work",
+    mark: "临港物流",
     title: "湖北交投临港物流中心 · 职员",
     startDate: "2026-05",
-    endDate: "至今",
-    description: "2026年05月 - 至今（临港物流业务运营与信息化平台）",
+    description: "临港物流业务运营与信息化平台",
     responsibilities: [
       "参与仓储、运输、调度等环节的物流业务全流程，协同业务团队保障日常运营顺畅",
       "参与物流信息化平台的规划与建设，跟进功能需求梳理、上线落地与业务侧适配",
@@ -117,11 +128,12 @@ const workItems: TimelineItem[] = [
     ],
   },
   {
+    lane: "work",
+    mark: "西井科技",
     title: "上海西井科技股份有限公司 · Golang 开发工程师",
     startDate: "2024-03",
     endDate: "2026-03",
-    description:
-      "2024年03月 - 2026年03月（AdaOps / AdaOps Simulator / Management Plane）",
+    description: "AdaOps / AdaOps Simulator / Management Plane",
     responsibilities: [
       "从零到一全程参与后端核心模块的设计与实现（车辆数据模型、去重与口径对齐等）",
       "负责车辆远程控制指令交互，完成远程脱困模式全流程交互，降低现场人工拖车耗时",
@@ -136,10 +148,12 @@ const workItems: TimelineItem[] = [
     ],
   },
   {
+    lane: "work",
+    mark: "迪萌科技",
     title: "杭州迪萌科技有限公司 · Golang 开发工程师",
     startDate: "2023-12",
     endDate: "2024-02",
-    description: "2023年12月 - 2024年02月（UIPaaS Tables）",
+    description: "UIPaaS Tables",
     responsibilities: [
       "负责 Tables 模块技术调研、方案制定与代码实现全流程",
       "完成现有存储方案对比，制定表结构元数据存储规范",
@@ -150,10 +164,12 @@ const workItems: TimelineItem[] = [
     ],
   },
   {
+    lane: "work",
+    mark: "Zoho",
     title: "上海卓豪管理咨询有限公司 · Golang 开发工程师（实习）",
     startDate: "2022-06",
     endDate: "2022-12",
-    description: "2022年06月 - 2022年12月（小米 / 上海医药 / 壹药网）",
+    description: "小米 / 上海医药 / 壹药网",
     responsibilities: [
       "针对小米 1000+ 台服务器信息：使用 Golang 访问 MySQL，并通过 Zoho API 落库到 ServiceDesk Plus 系统",
       "针对上海医药 500+ 台终端设备：使用 SNMP 获取硬件参数，格式化并消除乱码后录入 Zoho API",
@@ -167,12 +183,13 @@ const workItems: TimelineItem[] = [
 
 const projectItems: TimelineItem[] = [
   {
+    lane: "project",
+    mark: "AdaOps",
     title: "AdaOps（车队运营平台）",
     startDate: "2024-10",
     endDate: "2026-03",
     description:
       "负责车队运营核心能力：车辆数据处理、远程控制、通知、脱困模式、作业任务适配与充电/报表等。",
-    // 复用时间线的“工作产出”列表样式承载项目亮点
     deliverables: [
       "维护不同车型的 MQTT 消息处理：去重与口径对齐，确保后续使用的数据真实可靠",
       "对外推送采用去重与定频推送，保证前端数据处理不过度滞后",
@@ -185,6 +202,8 @@ const projectItems: TimelineItem[] = [
     ],
   },
   {
+    lane: "project",
+    mark: "Simulator",
     title: "AdaOps Simulator（补能仿真平台）",
     startDate: "2025-06",
     endDate: "2026-03",
@@ -197,6 +216,8 @@ const projectItems: TimelineItem[] = [
     ],
   },
   {
+    lane: "project",
+    mark: "Management Plane",
     title: "Management Plane（车载/场端管理应用）",
     startDate: "2024-03",
     endDate: "2024-10",
@@ -214,6 +235,8 @@ const projectItems: TimelineItem[] = [
 
 const educationItems: TimelineItem[] = [
   {
+    lane: "education",
+    mark: "湖北师范大学",
     title: "湖北师范大学",
     startDate: "2021-09",
     endDate: "2023-06",
@@ -221,6 +244,8 @@ const educationItems: TimelineItem[] = [
     deliverables: ["第十三届蓝桥杯软件类省赛二等奖"],
   },
   {
+    lane: "education",
+    mark: "湖北轻工职业技术学院",
     title: "湖北轻工职业技术学院",
     startDate: "2018-09",
     endDate: "2021-06",
