@@ -134,7 +134,6 @@
         id="navbarTogglerMobile"
         :class="['md:hidden', isMenuOpen ? 'block' : 'hidden']"
       >
-        >
         <ul class="flex flex-col space-y-2 mt-4">
           <li>
             <router-link

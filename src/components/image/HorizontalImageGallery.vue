@@ -21,6 +21,7 @@
         <div
           ref="scrollElementRef"
           class="gallery-scroll"
+          :style="{ '--gallery-rows': String(visibleRows) }"
           @scroll="handleScroll"
         >
           <div
@@ -80,12 +81,28 @@
       >
         <font-awesome-icon icon="fas fa-chevron-right" />
       </button>
+
+      <!-- 下沿展开 / 收回 -->
+      <button
+        v-if="showRowButton"
+        class="nav-btn nav-btn-bottom"
+        :aria-label="
+          canCollapse
+            ? '收起 ' + title + ' 为一行'
+            : '再展示一行 ' + title + ' 的图片'
+        "
+        @click="toggleRows"
+      >
+        <font-awesome-icon
+          :icon="canCollapse ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"
+        />
+      </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted, onUnmounted, watch } from "vue";
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from "vue";
 import { useCDNStore } from "@/stores/CDN";
 import { useThemeStore } from "@/stores/Theme";
 import Loading from "@/components/common/Loading.vue";
@@ -118,12 +135,36 @@ const scrollState = ref<{ isAtStart: boolean; isAtEnd: boolean }>({
 const scrollTimer = ref<number | undefined>(undefined);
 const scrollButtonTimer = ref<number | undefined>(undefined);
 const isInitialized = ref(false);
+const visibleRows = ref(1);
+const overflowsHorizontally = ref(false);
+const maxRowsByHeight = ref(Number.POSITIVE_INFINITY);
+const SCROLL_EDGE_THRESHOLD = 5;
+
+const atRowCap = computed(
+  () => visibleRows.value >= Math.max(1, props.images.length),
+);
+const heightLimited = computed(
+  () => visibleRows.value >= maxRowsByHeight.value,
+);
+const canCollapse = computed(
+  () =>
+    visibleRows.value > 1 &&
+    !heightLimited.value &&
+    (!overflowsHorizontally.value || atRowCap.value),
+);
+const showRowButton = computed(
+  () =>
+    !heightLimited.value &&
+    ((overflowsHorizontally.value && !atRowCap.value) ||
+      visibleRows.value > 1),
+);
 
 // 图片相关
 const imageRefs = ref<Map<ImageItem, HTMLImageElement>>(new Map());
 let imageObserver: IntersectionObserver | null = null;
+let rowResizeObserver: ResizeObserver | null = null;
 
-// 检查滚动位置
+// 检查滚动位置，并判断当前行数下是否还能横向溢出
 function checkScrollPosition() {
   const element = scrollElementRef.value;
   if (!element || !element.parentNode) {
@@ -133,10 +174,10 @@ function checkScrollPosition() {
   const scrollLeft = element.scrollLeft;
   const scrollWidth = element.scrollWidth;
   const clientWidth = element.clientWidth;
-  const threshold = 5;
 
-  const isAtStart = scrollLeft <= threshold;
-  const isAtEnd = scrollLeft + clientWidth >= scrollWidth - threshold;
+  const isAtStart = scrollLeft <= SCROLL_EDGE_THRESHOLD;
+  const isAtEnd = scrollLeft + clientWidth >= scrollWidth - SCROLL_EDGE_THRESHOLD;
+  const overflows = scrollWidth > clientWidth + SCROLL_EDGE_THRESHOLD;
 
   if (
     scrollState.value.isAtStart !== isAtStart ||
@@ -144,6 +185,89 @@ function checkScrollPosition() {
   ) {
     scrollState.value = { isAtStart, isAtEnd };
   }
+  if (overflowsHorizontally.value !== overflows) {
+    overflowsHorizontally.value = overflows;
+  }
+}
+
+function measureMaxRows() {
+  const imageCount = Math.max(1, props.images.length);
+  const scroll = scrollElementRef.value;
+  if (!scroll) return imageCount;
+
+  const section = scroll.closest(".gallery-section");
+  const header = section?.querySelector(".section-header");
+  const content = section?.querySelector(".gallery-content");
+  const item = scroll.querySelector(".gallery-item");
+  if (!section || !header || !content || !item) return imageCount;
+
+  const contentStyle = getComputedStyle(content);
+  const scrollStyle = getComputedStyle(scroll);
+  const padY =
+    parseFloat(contentStyle.paddingTop) +
+    parseFloat(contentStyle.paddingBottom);
+  const scrollPadY =
+    parseFloat(scrollStyle.paddingTop) + parseFloat(scrollStyle.paddingBottom);
+  const gap = parseFloat(scrollStyle.rowGap || scrollStyle.gap) || 0;
+  const itemHeight = item.getBoundingClientRect().height;
+  const headerHeight = header.getBoundingClientRect().height;
+  if (itemHeight <= 0) return imageCount;
+
+  const button = section.querySelector(".nav-btn-bottom");
+  const buttonOverhang = button
+    ? button.getBoundingClientRect().height / 2
+    : window.innerWidth <= 768
+      ? 18
+      : 24;
+  const available =
+    window.innerHeight - headerHeight - padY - scrollPadY - buttonOverhang;
+  const maxRows = Math.floor((available + gap) / (itemHeight + gap));
+  return Math.max(1, Math.min(Number.isFinite(maxRows) ? maxRows : 1, imageCount));
+}
+
+function refreshRowLimits() {
+  const maxRows = measureMaxRows();
+  if (maxRowsByHeight.value !== maxRows) {
+    maxRowsByHeight.value = maxRows;
+  }
+  const needsClamp = visibleRows.value > maxRows;
+  if (needsClamp) {
+    visibleRows.value = maxRows;
+  }
+  if (needsClamp) {
+    nextTick(() => {
+      requestAnimationFrame(() => {
+        checkScrollPosition();
+      });
+    });
+  } else {
+    checkScrollPosition();
+  }
+}
+
+function onWindowResize() {
+  refreshRowLimits();
+}
+
+function toggleRows() {
+  if (canCollapse.value) {
+    visibleRows.value = 1;
+    // 收回后单行通常会再次溢出。先保持按钮，等布局量完再改箭头。
+    overflowsHorizontally.value = true;
+  } else if (
+    visibleRows.value < props.images.length &&
+    visibleRows.value < maxRowsByHeight.value
+  ) {
+    visibleRows.value += 1;
+  } else {
+    return;
+  }
+
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      refreshRowLimits();
+    });
+  });
 }
 
 // 处理滚动事件
@@ -297,7 +421,7 @@ function initScrollState() {
     scrollState.value = { isAtStart: true, isAtEnd: false };
     nextTick(() => {
       if (scrollElementRef.value && scrollElementRef.value.parentNode) {
-        checkScrollPosition();
+        refreshRowLimits();
       }
     });
   }
@@ -307,9 +431,13 @@ function initScrollState() {
 watch(
   () => props.images,
   () => {
+    if (visibleRows.value > props.images.length) {
+      visibleRows.value = Math.max(1, props.images.length);
+    }
     nextTick(() => {
       initScrollState();
       initImageObserver();
+      refreshRowLimits();
     });
   },
   { deep: true },
@@ -317,6 +445,14 @@ watch(
 
 onMounted(() => {
   initScrollState();
+
+  if (typeof ResizeObserver !== "undefined" && scrollElementRef.value) {
+    rowResizeObserver = new ResizeObserver(() => {
+      refreshRowLimits();
+    });
+    rowResizeObserver.observe(scrollElementRef.value);
+  }
+  window.addEventListener("resize", onWindowResize);
 
   // 立即加载前几张图片（通常是可见的）
   const visibleCount = Math.min(4, props.images.length);
@@ -355,6 +491,9 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  window.removeEventListener("resize", onWindowResize);
+  rowResizeObserver?.disconnect();
+  rowResizeObserver = null;
   if (scrollTimer.value !== undefined) {
     clearTimeout(scrollTimer.value);
   }
@@ -559,8 +698,14 @@ onUnmounted(() => {
 }
 
 .gallery-scroll {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--gallery-rows, 1), auto);
+  grid-auto-columns: 380px;
+  align-items: start;
   gap: 1rem;
+  width: 100%;
+  min-width: 0;
   overflow-x: auto;
   scroll-behavior: smooth;
   scrollbar-width: none;
@@ -715,6 +860,13 @@ onUnmounted(() => {
   transform: translate(50%, -50%);
 }
 
+.nav-btn-bottom {
+  top: auto;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 50%);
+}
+
 /* 确保导航按钮不被遮挡 */
 .gallery-scroll-wrapper {
   overflow: visible;
@@ -732,6 +884,10 @@ onUnmounted(() => {
 
 /* 响应式设计 */
 @media (max-width: 768px) {
+  .gallery-scroll {
+    grid-auto-columns: 280px;
+  }
+
   .gallery-item {
     width: 280px;
   }

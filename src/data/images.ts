@@ -194,8 +194,8 @@ export const initialImages: ExtendedImageItem[] = [
     isLoading: true,
     shouldLoad: false,
     location: {
-      lat: 31.02,
-      lng: 115.27,
+      lat: 30.7,
+      lng: 111.29,
       city: "宜昌",
       province: "湖北省",
     },

@@ -332,7 +332,7 @@ function prepareBars(items: TimelineItem[], today: number): GanttBar[] {
     const startIndex = parseYearMonth(item.startDate);
     if (startIndex == null) return;
     const ongoing = !item.endDate || item.endDate === "至今";
-    const parsedEnd = ongoing ? today : parseYearMonth(item.endDate);
+    const parsedEnd = ongoing ? today : parseYearMonth(item.endDate!);
     if (parsedEnd == null || parsedEnd < startIndex) return;
     prepared.push({
       key: `${item.lane}-${item.startDate}-${index}`,
