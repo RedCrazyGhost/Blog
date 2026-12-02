@@ -3,9 +3,15 @@
     <div class="max-w-3xl mx-auto">
       <section class="about-profile mb-6">
         <h2 class="text-lg font-semibold mb-4">个人信息</h2>
-        <div class="profile-card rounded-xl border-2 p-6">
+        <div class="profile-card relative rounded-xl border-2 p-6">
+          <p
+            v-if="config.app.author.motto"
+            class="absolute top-8 right-5 max-w-[14rem] text-right text-sm italic leading-relaxed opacity-80"
+          >
+            {{ config.app.author.motto }}
+          </p>
           <div
-            class="flex flex-col sm:flex-row items-center sm:items-start gap-4"
+            class="flex flex-col sm:flex-row items-center sm:items-start gap-4 pt-14 sm:pt-0 sm:pr-60"
           >
             <img
               v-if="config.app.author.avatar"

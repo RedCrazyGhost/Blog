@@ -34,6 +34,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Type check
+        run: npm run type-check
+
       - name: Build
         env:
           NODE_ENV: production

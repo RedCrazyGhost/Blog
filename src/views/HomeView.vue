@@ -42,6 +42,7 @@
       >
         没有更多了
       </div>
+      <div ref="loadMoreRef" class="h-px" aria-hidden="true"></div>
     </template>
   </div>
 </template>
@@ -49,29 +50,44 @@
 <script setup lang="ts">
 import MiniMarkdown from "@/components/markdown/MiniMarkdown.vue";
 import { useGithubStore } from "@/stores/Github";
-import mermaid from "mermaid";
 import { useMarkdownStore } from "@/stores/Markdown";
-import { onMounted, onUpdated, onUnmounted, ref } from "vue";
+import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import LoadingView from "@/views/LoadingView.vue";
 
 const m = useMarkdownStore();
 const github = useGithubStore();
 
-const scrollTimeout = ref<number | null>(null);
+const loadMoreRef = ref<HTMLElement | null>(null);
+let observer: IntersectionObserver | null = null;
+let sentinelVisible = false;
+let pending = false;
 
-function handleScroll() {
-  if (github.loading || !github.hasMore) return;
-
-  const scrollHeight =
-    document.documentElement.scrollHeight || document.body.scrollHeight;
-  if (window.scrollY + window.innerHeight >= scrollHeight - 500) {
-    if (!scrollTimeout.value) {
-      scrollTimeout.value = window.setTimeout(() => {
-        scrollTimeout.value = null;
-        github.GetIssues(github.currentPage + 1);
-      }, 1000);
-    }
+function requestNextPage() {
+  if (
+    pending ||
+    github.loading ||
+    !github.hasMore ||
+    m.GetMarkdowns.length === 0
+  ) {
+    return;
   }
+  pending = true;
+  void github.GetIssues(github.currentPage + 1).finally(() => {
+    pending = false;
+  });
+}
+
+function onIntersect(entries: IntersectionObserverEntry[]) {
+  sentinelVisible = entries.some((entry) => entry.isIntersecting);
+  if (sentinelVisible) requestNextPage();
+}
+
+function attachObserver(el: HTMLElement | null) {
+  observer?.disconnect();
+  observer = null;
+  if (!el || typeof IntersectionObserver === "undefined") return;
+  observer = new IntersectionObserver(onIntersect, { rootMargin: "500px" });
+  observer.observe(el);
 }
 
 function handleRetry() {
@@ -80,24 +96,24 @@ function handleRetry() {
 }
 
 onMounted(async () => {
-  mermaid.run();
-
   if (m.GetMarkdowns.length === 0) {
     await github.GetIssues(1);
   }
-
-  window.addEventListener("scroll", handleScroll, { passive: true });
+  await nextTick();
+  attachObserver(loadMoreRef.value);
 });
+
+watch(loadMoreRef, (el) => attachObserver(el));
+
+watch(
+  () => github.loading,
+  (loading) => {
+    if (!loading && sentinelVisible) requestNextPage();
+  },
+);
 
 onUnmounted(() => {
-  window.removeEventListener("scroll", handleScroll);
-  if (scrollTimeout.value) {
-    clearTimeout(scrollTimeout.value);
-    scrollTimeout.value = null;
-  }
-});
-
-onUpdated(() => {
-  mermaid.run();
+  observer?.disconnect();
+  observer = null;
 });
 </script>

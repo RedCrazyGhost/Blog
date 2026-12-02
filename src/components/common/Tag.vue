@@ -6,11 +6,17 @@
     "
     :style="{ backgroundColor: '#' + props.tag.color }"
   >
-    <font-awesome-icon class="iconTheme" :icon="iconStyle" />
+    <font-awesome-icon
+      v-if="iconArgs"
+      class="iconTheme"
+      :icon="iconArgs"
+    />
     {{ props.tag.name }}
   </span>
 </template>
 <script setup lang="ts">
+import { findIconDefinition } from "@fortawesome/fontawesome-svg-core";
+import type { IconName, IconPrefix } from "@fortawesome/fontawesome-svg-core";
 import { ref } from "vue";
 type TagData = {
   name: string;
@@ -19,13 +25,31 @@ type TagData = {
 };
 
 const props = defineProps<{ tag: TagData }>();
-const iconStyle = ref<string[]>([]);
 const tagStyle = ref<string[]>([]);
 
+const prefixByToken: Record<string, IconPrefix> = {
+  "fa-solid": "fas",
+  "fa-regular": "far",
+  "fa-brands": "fab",
+};
+
+function resolveTagIcon(description: string): [string, string] | null {
+  const tokens = description.split(/\s+/);
+  const prefixToken =
+    tokens.find((token) => token in prefixByToken) ?? "fa-solid";
+  const nameToken = tokens.find(
+    (token) => token.startsWith("fa-") && !(token in prefixByToken),
+  );
+  if (!nameToken) return null;
+  const prefix = prefixByToken[prefixToken];
+  const iconName = nameToken.slice(3) as IconName;
+  if (!findIconDefinition({ prefix, iconName })) return null;
+  return [prefixToken, nameToken];
+}
+
+const iconArgs = resolveTagIcon(props.tag.description || "");
+
 props.tag.description.split(" ").forEach((element: string) => {
-  if (element.startsWith("fa-")) {
-    iconStyle.value.push(element);
-  }
   if (element.startsWith("tag-")) {
     tagStyle.value.push(element);
   }

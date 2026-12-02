@@ -46,9 +46,9 @@
             <img
               class="mqttz-banner__screenshot"
               :src="mqttzBannerImgUrl"
-              alt="MQTTZ 启动横幅：彩色 ASCII 字标与版本信息"
-              width="1024"
-              height="299"
+              alt="MQTTZ 彩色 ASCII 字标"
+              width="508"
+              height="148"
               loading="lazy"
               decoding="async"
             />
@@ -120,7 +120,7 @@ import TxtWordmark from "@/components/projects/TxtWordmark.vue";
 import { useThemeStore } from "@/stores/Theme";
 import type { ProjectItem } from "@/types/project";
 
-/** 与程序启动终端截图一致（M 白 / Q 绿 / T 青 / Z 红 + 白色元信息），见 public/images */
+/** 彩色 ASCII 字标（M 白 / Q 绿 / T 青 / Z 红），底色 #141414，见 public/images */
 const mqttzBannerImgUrl = `${import.meta.env.BASE_URL}images/mqttz-startup-banner.png`;
 
 const props = defineProps<{ project: ProjectItem }>();
@@ -373,7 +373,7 @@ const ctaIcon = computed(
 
 /* ---- mqttz banner：终端/命令行风 ---- */
 .project-card__banner--mqttz {
-  background: #000;
+  background: #141414;
   border-bottom: 1px solid rgba(34, 197, 94, 0.35);
   min-height: 0;
   height: auto;
@@ -437,16 +437,19 @@ const ctaIcon = computed(
   min-width: 0;
   margin: 0;
   padding: 0;
-  display: block;
-  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #141414;
 }
 
 .mqttz-banner__screenshot {
   display: block;
-  width: 100%;
-  max-width: none;
+  width: 508px;
+  max-width: 100%;
   height: auto;
-  vertical-align: top;
+  flex: 0 1 auto;
+  background: #141414;
 }
 
 /* ---- Body 通用 ---- */

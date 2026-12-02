@@ -16,6 +16,11 @@ export interface GithubRank {
   percentile: number;
 }
 
+export interface GithubStatsSnapshotFile {
+  generatedAt: string;
+  stats: GithubReadmeStats;
+}
+
 /** 与 anuraghazra/github-readme-stats 统计卡、常用语言卡对应的数据 */
 export interface GithubReadmeStats {
   stars: number;

@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     // 使用 terser minify，并在生产环境直接丢弃 console/debugger，减小体积
     minify: "terser",
-    chunkSizeWarningLimit: 10240,
+    chunkSizeWarningLimit: 500,
     sourcemap: false,
     copyPublicDir: true,
     outDir: "dist",
@@ -36,8 +36,7 @@ export default defineConfig(({ mode }) => ({
         // 代码分割优化
         manualChunks: {
           "vendor-vue": ["vue", "vue-router", "pinia"],
-          "vendor-markdown": ["marked", "mermaid"],
-          "vendor-github": ["octokit"],
+          "vendor-markdown": ["marked"],
           "vendor-icons": [
             "@fortawesome/fontawesome-svg-core",
             "@fortawesome/free-brands-svg-icons",

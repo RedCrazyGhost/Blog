@@ -8,12 +8,13 @@
     "version:bump": "node scripts/bump-version.mjs",
     "dev": "vite",
     "fetch-heatmap": "node scripts/fetch-heatmap-data.mjs",
-    "build": "run-p type-check \"build-only {@}\" --",
+    "fetch-github-stats": "node scripts/fetch-github-stats.mjs",
+    "build": "vite build",
     "preview": "vite preview",
     "build-only": "vite build",
     "postbuild": "npm run copy-cname",
     "copy-cname": "node scripts/copy-cname.js",
-    "type-check": "vue-tsc --build --force",
+    "type-check": "vue-tsc --build",
     "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore",
     "format": "prettier --write src/"
   },
@@ -26,7 +27,6 @@
     "highlight.js": "11.10.0",
     "marked": "11.1.1",
     "mermaid": "10.9.6",
-    "octokit": "3.2.0",
     "pinia": "2.1.7",
     "vue": "3.3.11",
     "vue-router": "4.4.5"

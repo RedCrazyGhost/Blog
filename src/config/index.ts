@@ -19,6 +19,9 @@ export const config = {
       name: import.meta.env.VITE_APP_AUTHOR_NAME || "RedCrazyGhost",
       avatar: import.meta.env.VITE_APP_AUTHOR_AVATAR || "",
       bio: import.meta.env.VITE_APP_AUTHOR_BIO || "3年 Golang 开发经验 | 上海",
+      motto:
+        import.meta.env.VITE_APP_AUTHOR_MOTTO ||
+        "道阻且长，行则将至，与君共勉！",
       mbti: import.meta.env.VITE_APP_AUTHOR_MBTI || "INTJ-T",
       links: [
         {
@@ -41,6 +44,18 @@ export const config = {
   },
   cache: {
     defaultTTL: Number(import.meta.env.VITE_CACHE_TTL) || 30, // 分钟
+  },
+  githubProfile: {
+    snapshotPath:
+      import.meta.env.VITE_GITHUB_STATS_SNAPSHOT_PATH ||
+      "/data/github-readme-stats.json",
+    remoteSnapshotUrls: [
+      import.meta.env.VITE_GITHUB_STATS_REMOTE_URL ||
+        `https://raw.githubusercontent.com/${import.meta.env.VITE_GITHUB_OWNER || "RedCrazyGhost"}/${import.meta.env.VITE_GITHUB_REPO || "blog"}/${import.meta.env.VITE_GITHUB_BRANCH || "main"}/public/data/github-readme-stats.json`,
+      import.meta.env.VITE_GITHUB_STATS_JSDELIVR_URL ||
+        `https://cdn.jsdelivr.net/gh/${import.meta.env.VITE_GITHUB_OWNER || "RedCrazyGhost"}/${import.meta.env.VITE_GITHUB_REPO || "blog"}@${import.meta.env.VITE_GITHUB_BRANCH || "main"}/public/data/github-readme-stats.json`,
+    ],
+    remoteEnabled: import.meta.env.VITE_GITHUB_STATS_REMOTE_ENABLED !== "false",
   },
   heatmap: {
     /** 本地静态 JSON（开发/离线回退） */

@@ -3,7 +3,7 @@ import { defineStore } from "pinia";
 import { useMarkdownStore } from "./Markdown";
 import router from "@/router";
 import type { GithubConfig, GithubIssue } from "@/types/github";
-import { GithubService } from "@/service/github";
+import { GithubService, type IssueIndexItem } from "@/service/github";
 import { handleError, formatError } from "@/utils/errorHandler";
 import { logger } from "@/utils/logger";
 import { config } from "@/config";
@@ -20,15 +20,51 @@ export const useGithubStore = defineStore("Github", () => {
     repo: config.github.repo,
   });
   const githubService = new GithubService(Github.value);
+  const issueIndex = ref<IssueIndexItem[] | null>(null);
+  let issueIndexTask: Promise<IssueIndexItem[]> | null = null;
+  let issueRequest = 0;
+
+  async function ensureIssueIndex(): Promise<IssueIndexItem[]> {
+    if (issueIndex.value) return issueIndex.value;
+    if (!issueIndexTask) {
+      issueIndexTask = githubService
+        .listIssueIndex()
+        .then((list) => {
+          issueIndex.value = list;
+          return list;
+        })
+        .catch((err) => {
+          issueIndexTask = null;
+          logger.error("获取文章索引失败:", handleError(err));
+          return [];
+        });
+    }
+    return issueIndexTask;
+  }
+
+  function adjacentIssues(number: number): {
+    prev: IssueIndexItem | null;
+    next: IssueIndexItem | null;
+  } {
+    const list = issueIndex.value ?? [];
+    const index = list.findIndex((item) => item.number === number);
+    if (index < 0) return { prev: null, next: null };
+    return {
+      prev: index > 0 ? list[index - 1] : null,
+      next: index < list.length - 1 ? list[index + 1] : null,
+    };
+  }
 
   async function GetIssue(
     id: number,
     forceRefresh: boolean = false,
   ): Promise<void> {
+    const request = ++issueRequest;
     try {
       loading.value = true;
       error.value = null;
       const issue = await githubService.getIssue(id, forceRefresh);
+      if (request !== issueRequest) return;
       if (!issue) {
         error.value = "文章不存在";
         router.push({ name: "404" });
@@ -36,12 +72,15 @@ export const useGithubStore = defineStore("Github", () => {
       }
       m.SetCurrentMarkdown(issue);
     } catch (err) {
+      if (request !== issueRequest) return;
       const errorInfo = handleError(err);
       error.value = formatError(err);
       logger.error("获取文章失败:", errorInfo);
       router.push({ name: "404" });
     } finally {
-      loading.value = false;
+      if (request === issueRequest) {
+        loading.value = false;
+      }
     }
   }
 
@@ -98,16 +137,20 @@ export const useGithubStore = defineStore("Github", () => {
   }
 
   const getHasMore = computed(() => hasMore.value);
+  const issueIndexReady = computed(() => issueIndex.value !== null);
 
   return {
     currentPage,
     loading,
     error,
     hasMore: getHasMore,
+    issueIndexReady,
     GetGithubRepo,
     GetGithubOwner,
     GetIssues,
     GetIssue,
+    ensureIssueIndex,
+    adjacentIssues,
     clearError,
   };
 });

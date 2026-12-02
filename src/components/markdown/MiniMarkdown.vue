@@ -34,6 +34,7 @@
         <div
           :id="'miniMD-' + props.markdown.number"
           ref="miniContentRef"
+          class="markdown-content"
           v-html="miniMarkdownHTML"
         ></div>
 
@@ -94,7 +95,9 @@ import {
   onUnmounted,
   computed,
 } from "vue";
-import mermaid from "mermaid";
+import { renderMermaid } from "@/utils/markdown/mermaid";
+
+const excerptCache = new Map<string, string>();
 
 const theme = useThemeStore();
 const m = useMarkdownStore();
@@ -103,9 +106,6 @@ const miniMarkdownHTML = ref<string>("");
 const miniContentRef = ref<HTMLElement | null>(null);
 const isParsing = ref(false);
 let unbindCopy: (() => void) | null = null;
-const lastParsedBody = ref<string>("");
-let renderTimer: number | null = null;
-let isRendering = ref(false);
 const windowWidth = ref<number>(
   typeof window !== "undefined" ? window.innerWidth : 1024,
 );
@@ -121,8 +121,6 @@ const maxLength = computed(() => {
     return 150;
   }
 });
-
-const lastMaxLength = ref<number>(maxLength.value);
 
 /**
  * 智能截取 markdown 内容，使用 AST 解析法确保准确性
@@ -202,13 +200,25 @@ function MiniBody(str: string, maxLength: number = 50): string {
   return str;
 }
 
+function excerptCacheKey(): string {
+  return `${props.markdown.number}:${props.markdown.updated_at}:${maxLength.value}`;
+}
+
+async function applyExcerpt(html: string) {
+  if (html === miniMarkdownHTML.value) return;
+  miniMarkdownHTML.value = html;
+  await nextTick();
+  setupCodeCopy();
+  await renderMermaid(miniContentRef.value);
+}
+
 async function parseMiniMarkdown() {
-  // 防止重复解析相同内容（内容未变化且最大长度未变化）
-  if (
-    isParsing.value ||
-    (lastParsedBody.value === props.markdown.body &&
-      lastMaxLength.value === maxLength.value)
-  ) {
+  if (isParsing.value) return;
+
+  const cacheKey = excerptCacheKey();
+  const cached = excerptCache.get(cacheKey);
+  if (cached !== undefined) {
+    await applyExcerpt(cached);
     return;
   }
 
@@ -216,18 +226,8 @@ async function parseMiniMarkdown() {
   try {
     const miniBody = MiniBody(props.markdown.body, maxLength.value);
     const parsed = await m.parseMarkdownHTML(miniBody);
-
-    // 只有在内容真正变化时才更新
-    if (parsed !== miniMarkdownHTML.value) {
-      miniMarkdownHTML.value = parsed;
-      lastParsedBody.value = props.markdown.body;
-      lastMaxLength.value = maxLength.value;
-
-      // 等待 DOM 更新后渲染 mermaid
-      await nextTick();
-      setupCodeCopy();
-      renderMermaid();
-    }
+    excerptCache.set(cacheKey, parsed);
+    await applyExcerpt(parsed);
   } finally {
     isParsing.value = false;
   }
@@ -259,41 +259,8 @@ function handleResize() {
     newMaxLength = 150;
   }
 
-  // 只有当 maxLength 发生变化时才更新窗口宽度并重新解析
   if (newMaxLength !== maxLength.value) {
     windowWidth.value = newWidth;
-    parseMiniMarkdown();
-  }
-}
-
-async function renderMermaid() {
-  // 防止重复渲染
-  if (isRendering.value) {
-    return;
-  }
-
-  isRendering.value = true;
-  await nextTick();
-
-  // 清除之前的定时器
-  if (renderTimer !== null) {
-    clearTimeout(renderTimer);
-  }
-
-  // 只渲染当前组件的 mermaid 图表
-  const container = document.getElementById(
-    `miniMD-${props.markdown.number}`,
-  );
-  if (container) {
-    // 使用 setTimeout 确保 DOM 完全渲染
-    renderTimer = window.setTimeout(() => {
-      // mermaid.run() 会自动查找容器内的 .mermaid 元素
-      mermaid.run();
-      isRendering.value = false;
-      renderTimer = null;
-    }, 0);
-  } else {
-    isRendering.value = false;
   }
 }
 
@@ -305,15 +272,10 @@ onMounted(() => {
 
 // 组件卸载时清理定时器和事件监听器
 onUnmounted(() => {
-  if (renderTimer !== null) {
-    clearTimeout(renderTimer);
-    renderTimer = null;
-  }
   if (unbindCopy) {
     unbindCopy();
     unbindCopy = null;
   }
-  isRendering.value = false;
   window.removeEventListener("resize", handleResize);
 });
 
@@ -326,20 +288,9 @@ watch(
   { immediate: false },
 );
 
-// 监听窗口宽度变化，重新解析内容
 watch(windowWidth, () => {
-  parseMiniMarkdown();
+  void parseMiniMarkdown();
 });
-
-// 监听主题变化，重新解析 markdown
-watch(
-  () => theme.GetThemeColor,
-  () => {
-    // 主题变化时，强制重新解析（清除缓存）
-    lastParsedBody.value = "";
-    parseMiniMarkdown();
-  },
-);
 
 function scrollToTop() {
   window.scrollTo({

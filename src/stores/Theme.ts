@@ -87,10 +87,6 @@ export const useThemeStore = defineStore("Theme", () => {
     () => `navbar-${Theme.value.BackgroundColor}`,
   );
 
-  const GetTableColor = computed(() =>
-    Theme.value.BackgroundColor === "light" ? "" : "table-dark",
-  );
-
   function SwitchTheme() {
     Theme.value.BackgroundColor === "light" ? SetThemeDark() : SetThemeLight();
   }
@@ -101,7 +97,6 @@ export const useThemeStore = defineStore("Theme", () => {
     GetFontColorStyle,
     GetNavbarStyle,
     GetThemeStyle,
-    GetTableColor,
     SetThemeLight,
     SetThemeDark,
     SwitchTheme,

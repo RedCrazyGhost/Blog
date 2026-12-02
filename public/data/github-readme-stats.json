@@ -1,0 +1,76 @@
+{
+  "generatedAt": "2026-12-02T13:51:13.109Z",
+  "stats": {
+    "stars": 13,
+    "commits": 319,
+    "totalCommits": 763,
+    "pullRequests": 17,
+    "issues": 56,
+    "repos": 20,
+    "forks": 0,
+    "followers": 6,
+    "rank": {
+      "level": "B-",
+      "percentile": 68.39409252683049
+    },
+    "topRepos": [
+      {
+        "name": "_txt_",
+        "stars": 4,
+        "url": "https://github.com/RedCrazyGhost/_txt_"
+      },
+      {
+        "name": "MQTTZ",
+        "stars": 3,
+        "url": "https://github.com/RedCrazyGhost/MQTTZ"
+      },
+      {
+        "name": "Blog",
+        "stars": 2,
+        "url": "https://github.com/RedCrazyGhost/Blog"
+      }
+    ],
+    "languages": [
+      {
+        "name": "TypeScript",
+        "bytes": 672797,
+        "color": "#3178c6"
+      },
+      {
+        "name": "Java",
+        "bytes": 579384,
+        "color": "#b07219"
+      },
+      {
+        "name": "Vue",
+        "bytes": 492629,
+        "color": "#41b883"
+      },
+      {
+        "name": "JavaScript",
+        "bytes": 319841,
+        "color": "#f1e05a"
+      },
+      {
+        "name": "Go",
+        "bytes": 122129,
+        "color": "#00ADD8"
+      },
+      {
+        "name": "HTML",
+        "bytes": 102356,
+        "color": "#e34c26"
+      },
+      {
+        "name": "CSS",
+        "bytes": 80665,
+        "color": "#563d7c"
+      },
+      {
+        "name": "其他",
+        "bytes": 10694,
+        "color": "#8b949e"
+      }
+    ]
+  }
+}
