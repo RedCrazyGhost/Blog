@@ -1,10 +1,12 @@
 /**
  * 拉取作为文章的 GitHub Issue，写入 content/posts。
+ * 写完正文后，把其中的 GitHub 图片镜像到 content/posts/images，并更新 images.json。
  * 由 GitHub Actions 在每日同步和 Issue 变动时执行，或本地 npm run fetch-posts。
  */
 import { access, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { mirrorPostImages } from "./mirror-post-images.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.join(__dirname, "../content/posts");
@@ -150,4 +152,10 @@ if (!changed) {
     `${JSON.stringify({ generated_at: generatedAt, posts: nextPosts }, null, 2)}\n`,
   );
   console.log(`wrote ${INDEX_FILE} (${nextPosts.length} posts)`);
+}
+
+try {
+  await mirrorPostImages(OUT_DIR);
+} catch (error) {
+  console.error("文章图片镜像失败:", error);
 }

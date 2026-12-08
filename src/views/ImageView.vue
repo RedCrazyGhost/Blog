@@ -81,13 +81,21 @@
       >
         <font-awesome-icon icon="far fa-image" />
       </div>
+      <div
+        v-if="fullscreenLoading && !fullscreenImage.failed"
+        class="fullscreen-loading"
+      >
+        <font-awesome-icon icon="fas fa-rotate" spin />
+      </div>
       <img
         v-show="!fullscreenImage.failed"
+        ref="fullscreenImgRef"
+        :class="{ 'fullscreen-pending': fullscreenLoading }"
         :src="CDN.getURL(fullscreenImage.path)"
         :alt="fullscreenImage.alt"
         referrerpolicy="no-referrer-when-downgrade"
-        @load="fullscreenImage.failed = false"
-        @error="fullscreenImage.failed = true"
+        @load="onFullscreenLoad"
+        @error="onFullscreenError"
         @click.stop
       />
     </div>
@@ -97,7 +105,7 @@
 <script setup lang="ts">
 import { useCDNStore } from "@/stores/CDN";
 import { useThemeStore } from "@/stores/Theme";
-import { ref, computed } from "vue";
+import { ref, computed, nextTick } from "vue";
 import HorizontalImageGallery from "@/components/image/HorizontalImageGallery.vue";
 import type { ImageItem } from "@/types/image";
 import { initialImages } from "@/data/images";
@@ -169,16 +177,38 @@ function navigateImage(direction: number) {
   }
 }
 
-// 全屏查看
+// 全屏查看。加载状态单独记，避免缩略图的 isLoading 把原图转圈卡住。
 const fullscreenImage = ref<ImageItem | null>(null);
+const fullscreenLoading = ref(false);
+const fullscreenImgRef = ref<HTMLImageElement | null>(null);
+
+function onFullscreenLoad() {
+  fullscreenLoading.value = false;
+  if (!fullscreenImage.value) return;
+  fullscreenImage.value.failed = false;
+  fullscreenImage.value.isLoading = false;
+}
+
+function onFullscreenError() {
+  fullscreenLoading.value = false;
+  if (fullscreenImage.value) fullscreenImage.value.failed = true;
+}
 
 function openFullscreen(image: ImageItem) {
   fullscreenImage.value = image;
+  fullscreenLoading.value = !image.failed;
   document.body.style.overflow = "hidden";
+  nextTick(() => {
+    const img = fullscreenImgRef.value;
+    if (!img?.complete) return;
+    if (img.naturalWidth > 0) onFullscreenLoad();
+    else if (img.getAttribute("src")) onFullscreenError();
+  });
 }
 
 function closeFullscreen() {
   fullscreenImage.value = null;
+  fullscreenLoading.value = false;
   document.body.style.overflow = "";
 }
 </script>
@@ -418,6 +448,21 @@ function closeFullscreen() {
   width: auto;
   height: auto;
   object-fit: contain;
+}
+
+.fullscreen-pending {
+  opacity: 0;
+}
+
+.fullscreen-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 2.5rem;
+  pointer-events: none;
 }
 
 .fullscreen-close {

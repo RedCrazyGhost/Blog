@@ -6,6 +6,7 @@ import { ImageRenderer } from "@/utils/markdown/renderers/image";
 import { TextRenderer } from "@/utils/markdown/renderers/text";
 import type { MarkdownContent } from "@/types/markdown";
 import { logger } from "@/utils/logger";
+import { applyPostImageCdn } from "@/utils/markdown/postImages";
 
 marked.use(
   { renderer: BlockquoteRenderer },
@@ -18,7 +19,9 @@ marked.use(
 export class MarkdownService {
   async parseHTML(markdown: string): Promise<string> {
     try {
-      return marked(markdown);
+      const html = await marked.parse(markdown);
+      if (typeof html !== "string") return "Error parsing markdown content";
+      return await applyPostImageCdn(html);
     } catch (error) {
       logger.error("Error parsing markdown:", error);
       return "Error parsing markdown content";

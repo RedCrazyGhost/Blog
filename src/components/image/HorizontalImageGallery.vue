@@ -28,28 +28,28 @@
             v-for="(item, index) in images"
             :id="galleryId + '-img-' + index"
             :key="'image-' + galleryId + '-' + index"
+            :ref="(el) => setItemRef(item, el as HTMLElement | null)"
             class="gallery-item"
             @click="handleImageClick(item)"
           >
             <div class="thumbnail-wrapper">
-              <Loading
-                v-if="item.isLoading && !item.failed"
+              <div
+                v-if="item.shouldLoad && item.isLoading && !item.failed"
                 class="thumbnail-loading"
-              />
+              >
+                <font-awesome-icon icon="fas fa-rotate" spin />
+              </div>
               <div v-if="item.failed" class="thumbnail-fallback">
                 <font-awesome-icon icon="far fa-image" />
               </div>
               <img
                 :ref="(el) => setImageRef(item, el as HTMLImageElement | null)"
-                :style="{
-                  display: item.isLoading || item.failed ? 'none' : 'block',
-                }"
-                :src="item.shouldLoad ? CDN.getURL(item.path) : ''"
-                :data-src="CDN.getURL(item.path)"
+                :class="{ 'thumbnail-pending': item.isLoading || item.failed }"
+                :src="item.shouldLoad ? CDN.getURL(item.path) : undefined"
                 :alt="item.alt"
                 referrerpolicy="no-referrer-when-downgrade"
-                @load="handleImageLoad(item, index)"
-                @error="handleImageError(item, index)"
+                @load="handleImageLoad(item)"
+                @error="handleImageError(item)"
               />
               <div class="thumbnail-overlay">
                 <div class="thumbnail-info">
@@ -114,12 +114,7 @@
 import { ref, computed, nextTick, onMounted, onUnmounted, watch } from "vue";
 import { useCDNStore } from "@/stores/CDN";
 import { useThemeStore } from "@/stores/Theme";
-import Loading from "@/components/common/Loading.vue";
 import type { ImageItem } from "@/types/image";
-
-interface ExtendedImageItem extends ImageItem {
-  shouldLoad?: boolean;
-}
 
 const props = defineProps<{
   images: ImageItem[];
@@ -168,7 +163,8 @@ const showRowButton = computed(
       visibleRows.value > 1),
 );
 
-// 图片相关
+// 图片相关。观察画廊卡片而不是 img：卡片始终占位，隐藏中的图片没有交集。
+const itemRefs = ref<Map<ImageItem, HTMLElement>>(new Map());
 const imageRefs = ref<Map<ImageItem, HTMLImageElement>>(new Map());
 let imageObserver: IntersectionObserver | null = null;
 let rowResizeObserver: ResizeObserver | null = null;
@@ -330,40 +326,47 @@ function scrollRight() {
   });
 }
 
-// 设置图片元素引用
-function setImageRef(item: ImageItem, el: HTMLImageElement | null) {
+function disconnectImageObserver() {
+  imageObserver?.disconnect();
+  imageObserver = null;
+}
+
+function setItemRef(item: ImageItem, el: HTMLElement | null) {
   if (el) {
-    imageRefs.value.set(item, el);
-
-    // 如果图片已经标记为 shouldLoad，立即设置 src 并强制加载
-    if ((item as ExtendedImageItem).shouldLoad) {
-      const imageUrl = CDN.getURL(item.path);
-      // 强制设置 src，确保浏览器发起请求
-      el.src = imageUrl;
-      // 如果图片已经加载完成，立即触发 load 事件处理
-      if (el.complete && el.naturalWidth > 0) {
-        handleImageLoad(item, 0);
-      }
-    }
-
-    // 如果 Observer 已初始化，立即 observe
-    if (imageObserver && !(item as ExtendedImageItem).shouldLoad) {
+    itemRefs.value.set(item, el);
+    if (imageObserver && !item.shouldLoad) {
       imageObserver.observe(el);
     }
-  } else {
-    const img = imageRefs.value.get(item);
-    if (img && imageObserver) {
-      imageObserver.unobserve(img);
-    }
-    imageRefs.value.delete(item);
+    return;
+  }
+  const prev = itemRefs.value.get(item);
+  if (prev) imageObserver?.unobserve(prev);
+  itemRefs.value.delete(item);
+}
+
+function finishIfComplete(item: ImageItem, el: HTMLImageElement) {
+  if (el.complete && el.naturalWidth > 0) {
+    handleImageLoad(item);
   }
 }
 
-// 初始化 Intersection Observer
+// 设置图片元素引用。缓存图可能不再派发 load，这里直接结束加载。
+function setImageRef(item: ImageItem, el: HTMLImageElement | null) {
+  if (!el) {
+    imageRefs.value.delete(item);
+    return;
+  }
+  imageRefs.value.set(item, el);
+  if (item.shouldLoad) finishIfComplete(item, el);
+}
+
+// 只观察横向滚动容器里真正进入视口的卡片。
 function initImageObserver() {
-  if (typeof IntersectionObserver === "undefined") {
+  disconnectImageObserver();
+  const root = scrollElementRef.value;
+  if (typeof IntersectionObserver === "undefined" || !root) {
     props.images.forEach((item) => {
-      (item as ExtendedImageItem).shouldLoad = true;
+      item.shouldLoad = true;
     });
     return;
   }
@@ -371,51 +374,36 @@ function initImageObserver() {
   imageObserver = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          const img = entry.target as HTMLImageElement;
-
-          for (const [item, imgElement] of imageRefs.value.entries()) {
-            if (imgElement === img) {
-              if (!(item as ExtendedImageItem).shouldLoad) {
-                (item as ExtendedImageItem).shouldLoad = true;
-                // 立即设置 src 触发加载
-                const imageUrl = CDN.getURL(item.path);
-                if (img.src !== imageUrl) {
-                  img.src = imageUrl;
-                }
-              }
-              imageObserver?.unobserve(img);
-              break;
-            }
-          }
+        if (!entry.isIntersecting) return;
+        for (const [item, el] of itemRefs.value.entries()) {
+          if (el !== entry.target) continue;
+          if (!item.shouldLoad) item.shouldLoad = true;
+          imageObserver?.unobserve(el);
+          break;
         }
       });
     },
     {
-      root: null,
-      rootMargin: "100px",
+      root,
+      rootMargin: "0px 200px",
       threshold: 0.01,
     },
   );
 
-  // 在 nextTick 中 observe 所有未加载的图片
-  nextTick(() => {
-    imageRefs.value.forEach((img, item) => {
-      if (img && !(item as ExtendedImageItem).shouldLoad) {
-        imageObserver?.observe(img);
-      }
-    });
+  itemRefs.value.forEach((el, item) => {
+    if (!item.shouldLoad) imageObserver?.observe(el);
   });
 }
 
-// 图片加载处理
-function handleImageLoad(item: ImageItem, _index: number) {
+function handleImageLoad(item: ImageItem) {
   item.isLoading = false;
   item.failed = false;
 }
 
-function handleImageError(item: ImageItem, _index: number) {
+function handleImageError(item: ImageItem) {
   if (!item.shouldLoad) return;
+  const img = imageRefs.value.get(item);
+  if (!img?.getAttribute("src")) return;
   item.isLoading = false;
   item.failed = true;
   console.error(`图片加载失败: ${CDN.getURL(item.path)}`);
@@ -439,9 +427,9 @@ function initScrollState() {
   }
 }
 
-// 监听 images 变化，重新初始化
+// 只在图片列表本身变化时重建观察器，避免 isLoading 变化把观察器反复拆掉。
 watch(
-  () => props.images,
+  () => props.images.map((item) => item.path).join("\0"),
   () => {
     if (visibleRows.value > props.images.length) {
       visibleRows.value = Math.max(1, props.images.length);
@@ -452,7 +440,19 @@ watch(
       refreshRowLimits();
     });
   },
-  { deep: true },
+);
+
+watch(
+  () => props.images.map((item) => (item.shouldLoad ? "1" : "0")).join(""),
+  () => {
+    nextTick(() => {
+      props.images.forEach((item) => {
+        if (!item.shouldLoad) return;
+        const img = imageRefs.value.get(item);
+        if (img) finishIfComplete(item, img);
+      });
+    });
+  },
 );
 
 onMounted(() => {
@@ -466,39 +466,8 @@ onMounted(() => {
   }
   window.addEventListener("resize", onWindowResize);
 
-  // 立即加载前几张图片（通常是可见的）
-  const visibleCount = Math.min(4, props.images.length);
-  props.images.slice(0, visibleCount).forEach((item) => {
-    (item as ExtendedImageItem).shouldLoad = true;
-  });
-
-  // 初始化 Observer
-  initImageObserver();
-
-  // 等待所有图片元素都被设置引用，然后强制设置 src
   nextTick(() => {
-    nextTick(() => {
-      // 确保已标记为 shouldLoad 的图片立即开始加载
-      props.images.slice(0, visibleCount).forEach((item) => {
-        const img = imageRefs.value.get(item);
-        if (img) {
-          const imageUrl = CDN.getURL(item.path);
-          // 强制设置 src，即使已经设置过也要重新设置以确保加载
-          img.src = imageUrl;
-          // 如果图片已经加载完成，立即触发 load 事件处理
-          if (img.complete && img.naturalWidth > 0) {
-            handleImageLoad(item, 0);
-          }
-        }
-      });
-
-      // 确保所有未加载的图片都被 observe
-      imageRefs.value.forEach((img, item) => {
-        if (img && !(item as ExtendedImageItem).shouldLoad && imageObserver) {
-          imageObserver.observe(img);
-        }
-      });
-    });
+    initImageObserver();
   });
 });
 
@@ -512,13 +481,8 @@ onUnmounted(() => {
   if (scrollButtonTimer.value !== undefined) {
     clearTimeout(scrollButtonTimer.value);
   }
-  if (imageObserver) {
-    imageRefs.value.forEach((img) => {
-      imageObserver?.unobserve(img);
-    });
-    imageObserver.disconnect();
-    imageObserver = null;
-  }
+  disconnectImageObserver();
+  itemRefs.value.clear();
   imageRefs.value.clear();
 });
 </script>
@@ -789,11 +753,23 @@ onUnmounted(() => {
   display: block;
 }
 
+.thumbnail-pending {
+  opacity: 0;
+}
+
 .thumbnail-loading {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+  color: #8b919a;
+  pointer-events: none;
+}
+
+:deep(.bg-dark) .thumbnail-loading {
+  color: #c5c9ce;
 }
 
 .thumbnail-fallback {

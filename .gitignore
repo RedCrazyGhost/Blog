@@ -60,6 +60,8 @@ Thumbs.db
 desktop.ini
 
 # Project specific directories
+# 文章图片二进制只进 CDN 仓库，清单 images.json 仍提交
+content/posts/images/
 
 # Package manager lock files (optional - uncomment if you want to ignore)
 # package-lock.json
