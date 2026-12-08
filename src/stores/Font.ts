@@ -14,61 +14,62 @@ export const useFontStore = defineStore("Font", () => {
     error: null as string | null,
   });
 
-  /**
-   * 生成字体 URL 字符串，支持多种格式
-   */
-  function getFontFaceSource(): string {
-    const formatUrls: string[] = [];
+  function isCdnUrl(url: string): boolean {
+    return url.startsWith(config.cdn.url);
+  }
 
-    Font.value.loadUrls.forEach((url) => {
-      const match = url.match(/\.(woff2|woff|ttf)(\?.*)?$/i);
-      const ext = match?.[1]?.toLowerCase();
-      if (ext === "woff2") {
-        formatUrls.push(`url("${url}") format("woff2")`);
-      } else if (ext === "woff") {
-        formatUrls.push(`url("${url}") format("woff")`);
-      } else if (ext === "ttf") {
-        formatUrls.push(`url("${url}") format("truetype")`);
-      } else {
-        formatUrls.push(`url("${url}")`);
-      }
-    });
-
-    return formatUrls.join(", ");
+  async function fetchFontData(url: string): Promise<ArrayBuffer> {
+    const response = await fetch(
+      url,
+      isCdnUrl(url) ? { referrerPolicy: "no-referrer-when-downgrade" } : undefined,
+    );
+    if (!response.ok) {
+      throw new Error(`字体请求失败（${response.status}）: ${url}`);
+    }
+    return response.arrayBuffer();
   }
 
   /**
-   * 加载字体，带超时和错误处理
+   * 按 urls 顺序加载字体。CDN 请求带完整页面 Referer，失败后再试本地字体。
    */
   async function LoadFont(timeout?: number): Promise<void> {
     const loadTimeout = timeout || config.font.timeout;
     if (Font.value.status === "loading") {
-      return; // 已经在加载中
+      return;
     }
 
     Font.value.status = "loading";
     Font.value.error = null;
 
     try {
-      const font = new FontFace(
-        Font.value.fontFamilyName,
-        getFontFaceSource(),
-        {
-          display: "swap", // 优化字体显示策略
-        },
-      );
-
-      document.fonts.add(font);
-
-      // 创建超时 Promise
       const timeoutPromise = new Promise<never>((_, reject) => {
         setTimeout(() => {
           reject(new Error(`字体加载超时（${loadTimeout}ms）`));
         }, loadTimeout);
       });
 
-      // 加载字体（带超时）
-      await Promise.race([font.load(), timeoutPromise]);
+      const loadPromise = (async () => {
+        let lastError: unknown;
+        for (const url of Font.value.loadUrls) {
+          try {
+            const data = await fetchFontData(url);
+            const font = new FontFace(Font.value.fontFamilyName, data, {
+              display: "swap",
+            });
+            document.fonts.add(font);
+            await font.load();
+            return;
+          } catch (error) {
+            lastError = error;
+            logger.warn(`字体源失败 (${url}):`, error);
+          }
+        }
+        throw lastError instanceof Error
+          ? lastError
+          : new Error("字体加载失败");
+      })();
+
+      await Promise.race([loadPromise, timeoutPromise]);
 
       Font.value.useFont = Font.value.fontFamilyName;
       Font.value.status = "success";
@@ -78,13 +79,8 @@ export const useFontStore = defineStore("Font", () => {
         error instanceof Error ? error.message : "字体加载失败";
       Font.value.error = errorMessage;
       Font.value.status = "error";
-      Font.value.useFont = config.font.fallback; // 使用后备字体
+      Font.value.useFont = config.font.fallback;
       logger.error("字体加载失败:", error);
-
-      // 如果所有 URL 都失败，确保使用系统字体
-      if (Font.value.useFont === Font.value.fontFamilyName) {
-        Font.value.useFont = config.font.fallback;
-      }
     }
   }
 

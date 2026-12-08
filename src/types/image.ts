@@ -6,6 +6,7 @@ export interface ImageItem {
   country: string;
   isLoading: boolean;
   shouldLoad?: boolean;
+  failed?: boolean;
   // 位置信息
   location?: {
     lat: number; // 纬度

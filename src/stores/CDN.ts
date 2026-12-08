@@ -1,13 +1,9 @@
-import { ref } from "vue";
 import { defineStore } from "pinia";
+import { config } from "@/config";
 
 export const useCDNStore = defineStore("CDN", () => {
-  const CDN = ref({
-    url: "https://cdn.jsdelivr.net/gh/RedCrazyGhost/CDN",
-  });
-
   function getURL(SourcePath: string) {
-    return CDN.value.url + SourcePath;
+    return config.cdn.url + SourcePath;
   }
 
   return {

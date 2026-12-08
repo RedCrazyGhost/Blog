@@ -29,7 +29,11 @@ import {
   faTimes,
   faUserGroup,
 } from "@fortawesome/free-solid-svg-icons";
-import { faCalendarPlus, faSun } from "@fortawesome/free-regular-svg-icons";
+import {
+  faCalendarPlus,
+  faImage,
+  faSun,
+} from "@fortawesome/free-regular-svg-icons";
 import {
   faApple,
   faBattleNet,
@@ -74,6 +78,7 @@ library.add(
   faTimes,
   faUserGroup,
   faCalendarPlus,
+  faImage,
   faSun,
   faApple,
   faBattleNet,

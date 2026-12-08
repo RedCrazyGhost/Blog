@@ -3,7 +3,7 @@ import type { HeatmapFetchResult } from "@/types/heatmap";
 
 export type { HeatmapFetchResult };
 
-/** 从 GitHub raw CDN（或本地 JSON 回退）加载热力图 */
+/** 先读本地热力图 JSON，失败再请求 GitHub Raw */
 export async function fetchAndMergeHeatmap(): Promise<HeatmapFetchResult> {
   return loadHeatmapSnapshot();
 }

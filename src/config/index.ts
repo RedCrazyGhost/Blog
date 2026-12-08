@@ -5,7 +5,13 @@ import type { Profile } from "@/types/profile";
  * 统一管理所有配置项，支持环境变量
  */
 
+const cdnUrl =
+  import.meta.env.VITE_CDN_URL || "https://cdn.redcrazyghost.vip";
+
 export const config = {
+  cdn: {
+    url: cdnUrl,
+  },
   github: {
     owner: import.meta.env.VITE_GITHUB_OWNER || "RedCrazyGhost",
     repo: import.meta.env.VITE_GITHUB_REPO || "blog",
@@ -52,22 +58,18 @@ export const config = {
     remoteSnapshotUrls: [
       import.meta.env.VITE_GITHUB_STATS_REMOTE_URL ||
         `https://raw.githubusercontent.com/${import.meta.env.VITE_GITHUB_OWNER || "RedCrazyGhost"}/${import.meta.env.VITE_GITHUB_REPO || "blog"}/${import.meta.env.VITE_GITHUB_BRANCH || "main"}/public/data/github-readme-stats.json`,
-      import.meta.env.VITE_GITHUB_STATS_JSDELIVR_URL ||
-        `https://cdn.jsdelivr.net/gh/${import.meta.env.VITE_GITHUB_OWNER || "RedCrazyGhost"}/${import.meta.env.VITE_GITHUB_REPO || "blog"}@${import.meta.env.VITE_GITHUB_BRANCH || "main"}/public/data/github-readme-stats.json`,
     ],
     remoteEnabled: import.meta.env.VITE_GITHUB_STATS_REMOTE_ENABLED !== "false",
   },
   heatmap: {
-    /** 本地静态 JSON（开发/离线回退） */
+    /** 本地静态 JSON，优先于远程 */
     snapshotPath:
       import.meta.env.VITE_HEATMAP_SNAPSHOT_PATH ||
       "/data/activity-heatmap.json",
-    /** 远程 JSON 源（按顺序尝试；sync 推送后无需重新部署站点） */
+    /** 本地失败后的 GitHub Raw */
     remoteSnapshotUrls: [
       import.meta.env.VITE_HEATMAP_REMOTE_URL ||
         `https://raw.githubusercontent.com/${import.meta.env.VITE_GITHUB_OWNER || "RedCrazyGhost"}/${import.meta.env.VITE_GITHUB_REPO || "blog"}/${import.meta.env.VITE_GITHUB_BRANCH || "main"}/public/data/activity-heatmap.json`,
-      import.meta.env.VITE_HEATMAP_JSDELIVR_URL ||
-        `https://cdn.jsdelivr.net/gh/${import.meta.env.VITE_GITHUB_OWNER || "RedCrazyGhost"}/${import.meta.env.VITE_GITHUB_REPO || "blog"}@${import.meta.env.VITE_GITHUB_BRANCH || "main"}/public/data/activity-heatmap.json`,
     ],
     /** 设为 false 时仅读本地 snapshotPath */
     remoteEnabled: import.meta.env.VITE_HEATMAP_REMOTE_ENABLED !== "false",
@@ -91,11 +93,9 @@ export const config = {
     familyName: import.meta.env.VITE_FONT_FAMILY_NAME || "HYCuYuanJ",
     fallback: import.meta.env.VITE_FONT_FALLBACK || "system-ui",
     urls: [
-      import.meta.env.VITE_FONT_URL_LOCAL || "/fonts/HYCuYuanJ.ttf",
       import.meta.env.VITE_FONT_URL_CDN1 ||
-        "https://cdn.jsdelivr.net/gh/RedCrazyGhost/CDN/TTF/HYCuYuanJ-Blog-RedCrazyGhost.ttf",
-      import.meta.env.VITE_FONT_URL_CDN2 ||
-        "https://cdn.jsdelivr.net/gh/RedCrazyGhost/CDN/TTF/HYCuYuanJ.ttf",
+        `${cdnUrl}/TTF/HYCuYuanJ-Blog-RedCrazyGhost.ttf`,
+      import.meta.env.VITE_FONT_URL_LOCAL || "/fonts/HYCuYuanJ.ttf",
     ],
     timeout: Number(import.meta.env.VITE_FONT_LOAD_TIMEOUT) || 10000, // 毫秒
   },

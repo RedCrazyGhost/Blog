@@ -121,20 +121,17 @@ async function fetchSnapshotFrom(
   return result;
 }
 
-/** 优先远程 CDN（GitHub raw → jsDelivr），失败时回退本地 activity-heatmap.json */
+/** 先读本地 activity-heatmap.json，失败再请求 GitHub Raw。 */
 export async function loadHeatmapSnapshot(): Promise<HeatmapFetchResult> {
-  const candidates: Array<{ url: string; cache: RequestCache }> = [];
+  const candidates: Array<{ url: string; cache: RequestCache }> = [
+    { url: localSnapshotUrl(), cache: "default" },
+  ];
 
   if (config.heatmap.remoteEnabled) {
     for (const url of config.heatmap.remoteSnapshotUrls) {
       candidates.push({ url, cache: "no-store" });
     }
   }
-
-  candidates.push({
-    url: localSnapshotUrl(),
-    cache: "default",
-  });
 
   for (const { url, cache } of candidates) {
     try {

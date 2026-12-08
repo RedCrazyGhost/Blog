@@ -27,7 +27,17 @@
         <button class="modal-close" aria-label="关闭" @click="closeImageModal">
           <font-awesome-icon icon="fas fa-times" />
         </button>
-        <img :src="CDN.getURL(selectedImage.path)" :alt="selectedImage.alt" />
+        <div v-if="selectedImage.failed" class="image-fallback">
+          <font-awesome-icon icon="far fa-image" />
+        </div>
+        <img
+          v-show="!selectedImage.failed"
+          :src="CDN.getURL(selectedImage.path)"
+          :alt="selectedImage.alt"
+          referrerpolicy="no-referrer-when-downgrade"
+          @load="selectedImage.failed = false"
+          @error="selectedImage.failed = true"
+        />
         <div class="modal-info">
           <h3>{{ selectedImage.title }}</h3>
           <p v-if="selectedImage.desc">{{ selectedImage.desc }}</p>
@@ -64,9 +74,20 @@
       >
         <font-awesome-icon icon="fas fa-times" />
       </button>
+      <div
+        v-if="fullscreenImage.failed"
+        class="image-fallback image-fallback-fullscreen"
+        @click.stop
+      >
+        <font-awesome-icon icon="far fa-image" />
+      </div>
       <img
+        v-show="!fullscreenImage.failed"
         :src="CDN.getURL(fullscreenImage.path)"
         :alt="fullscreenImage.alt"
+        referrerpolicy="no-referrer-when-downgrade"
+        @load="fullscreenImage.failed = false"
+        @error="fullscreenImage.failed = true"
         @click.stop
       />
     </div>
@@ -287,6 +308,21 @@ function closeFullscreen() {
   max-height: 80vh;
   object-fit: contain;
   border-radius: 8px;
+}
+
+.image-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(90vw, 480px);
+  height: min(50vh, 320px);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 4rem;
+}
+
+.image-fallback-fullscreen {
+  width: 100%;
+  height: 100%;
 }
 
 .modal-close {

@@ -35,17 +35,17 @@ async function fetchSnapshotFrom(
   return data.stats;
 }
 
-/** 优先远程 JSON（GitHub raw → jsDelivr），失败时回退本地文件。 */
+/** 先读本地 JSON，失败再请求 GitHub Raw。 */
 export async function loadGithubStatsSnapshot(): Promise<GithubReadmeStats | null> {
-  const candidates: Array<{ url: string; cache: RequestCache }> = [];
+  const candidates: Array<{ url: string; cache: RequestCache }> = [
+    { url: localSnapshotUrl(), cache: "default" },
+  ];
 
   if (config.githubProfile.remoteEnabled) {
     for (const url of config.githubProfile.remoteSnapshotUrls) {
       candidates.push({ url, cache: "no-store" });
     }
   }
-
-  candidates.push({ url: localSnapshotUrl(), cache: "default" });
 
   for (const { url, cache } of candidates) {
     try {

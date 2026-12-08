@@ -128,7 +128,7 @@
         </div>
       </div>
       <div class="block sm:hidden mt-2">
-        <top-nav-tips text="请使用平板或电脑浏览！" />
+        <top-nav-tips text="推荐使用平板或电脑浏览！" />
       </div>
       <div
         id="navbarTogglerMobile"

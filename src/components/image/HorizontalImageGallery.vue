@@ -32,13 +32,22 @@
             @click="handleImageClick(item)"
           >
             <div class="thumbnail-wrapper">
-              <Loading v-if="item.isLoading" class="thumbnail-loading" />
+              <Loading
+                v-if="item.isLoading && !item.failed"
+                class="thumbnail-loading"
+              />
+              <div v-if="item.failed" class="thumbnail-fallback">
+                <font-awesome-icon icon="far fa-image" />
+              </div>
               <img
                 :ref="(el) => setImageRef(item, el as HTMLImageElement | null)"
-                :style="{ display: item.isLoading ? 'none' : 'block' }"
+                :style="{
+                  display: item.isLoading || item.failed ? 'none' : 'block',
+                }"
                 :src="item.shouldLoad ? CDN.getURL(item.path) : ''"
                 :data-src="CDN.getURL(item.path)"
                 :alt="item.alt"
+                referrerpolicy="no-referrer-when-downgrade"
                 @load="handleImageLoad(item, index)"
                 @error="handleImageError(item, index)"
               />
@@ -401,11 +410,14 @@ function initImageObserver() {
 
 // 图片加载处理
 function handleImageLoad(item: ImageItem, _index: number) {
-  (item as ExtendedImageItem).isLoading = false;
+  item.isLoading = false;
+  item.failed = false;
 }
 
 function handleImageError(item: ImageItem, _index: number) {
-  (item as ExtendedImageItem).isLoading = false;
+  if (!item.shouldLoad) return;
+  item.isLoading = false;
+  item.failed = true;
   console.error(`图片加载失败: ${CDN.getURL(item.path)}`);
 }
 
@@ -782,6 +794,17 @@ onUnmounted(() => {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+}
+
+.thumbnail-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.75rem;
+  color: #8b919a;
+  pointer-events: none;
 }
 
 .thumbnail-overlay {
