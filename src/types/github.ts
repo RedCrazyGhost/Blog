@@ -33,6 +33,9 @@ export interface GithubIssue {
   timeline_url: string;
   performed_via_github_app: any;
   state_reason: any;
+  pull_request?: {
+    url: string;
+  };
 }
 
 export interface User {

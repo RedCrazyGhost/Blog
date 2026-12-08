@@ -2,7 +2,7 @@
  * 拉取 GitHub 公开统计，写入 public/data/github-readme-stats.json
  * 由 GitHub Actions 每日执行，或本地 npm run fetch-github-stats
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -259,9 +259,21 @@ async function fetchStats() {
 }
 
 const stats = await fetchStats();
-await mkdir(path.dirname(OUT_FILE), { recursive: true });
-await writeFile(
-  OUT_FILE,
-  `${JSON.stringify({ generatedAt: new Date().toISOString(), stats }, null, 2)}\n`,
-);
-console.log(`wrote ${OUT_FILE}`);
+
+let existing = null;
+try {
+  existing = JSON.parse(await readFile(OUT_FILE, "utf8"));
+} catch {
+  existing = null;
+}
+
+if (existing && JSON.stringify(existing.stats) === JSON.stringify(stats)) {
+  console.log(`unchanged ${OUT_FILE}`);
+} else {
+  await mkdir(path.dirname(OUT_FILE), { recursive: true });
+  await writeFile(
+    OUT_FILE,
+    `${JSON.stringify({ generatedAt: new Date().toISOString(), stats }, null, 2)}\n`,
+  );
+  console.log(`wrote ${OUT_FILE}`);
+}

@@ -1,18 +1,17 @@
 import { ref, computed } from "vue";
 import { defineStore } from "pinia";
 import type { MarkdownContent } from "@/types/markdown";
-import type { GithubIssue } from "@/types/github";
 import { MarkdownService } from "@/service/markdown";
 
 const markdownService = new MarkdownService();
 
 export const useMarkdownStore = defineStore("Markdown", () => {
-  const currentMarkdown = ref<GithubIssue | null>(null);
+  const currentMarkdown = ref<{ body: string } | null>(null);
   const Markdowns = ref<MarkdownContent[]>([]);
   const parsedHTML = ref<string>("");
   const isParsing = ref(false);
 
-  function SetCurrentMarkdown(data: GithubIssue | null) {
+  function SetCurrentMarkdown(data: { body: string } | null) {
     currentMarkdown.value = data;
     // 异步解析 markdown
     if (data && data.body) {
@@ -20,6 +19,10 @@ export const useMarkdownStore = defineStore("Markdown", () => {
     } else {
       parsedHTML.value = "";
     }
+  }
+
+  function ClearMarkdowns() {
+    Markdowns.value = [];
   }
 
   async function parseMarkdownAsync(markdownBody: string) {
@@ -49,6 +52,7 @@ export const useMarkdownStore = defineStore("Markdown", () => {
           ans = mid;
           right = mid - 1;
         } else if (data.number == Markdowns.value[mid].number) {
+          Markdowns.value[mid] = data;
           return;
         } else {
           left = mid + 1;
@@ -76,6 +80,7 @@ export const useMarkdownStore = defineStore("Markdown", () => {
 
   return {
     SetCurrentMarkdown,
+    ClearMarkdowns,
     AddMarkdown,
     GetMarkdowns,
     GetCurrentMarkdown,

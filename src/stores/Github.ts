@@ -28,7 +28,12 @@ export const useGithubStore = defineStore("Github", () => {
     if (issueIndex.value) return issueIndex.value;
     if (!issueIndexTask) {
       issueIndexTask = githubService
-        .listIssueIndex()
+        .loadCatalog()
+        .then(async () => {
+          const fromCatalog = githubService.getCatalogIndex();
+          if (fromCatalog) return fromCatalog;
+          return githubService.listIssueIndex();
+        })
         .then((list) => {
           issueIndex.value = list;
           return list;
@@ -63,14 +68,25 @@ export const useGithubStore = defineStore("Github", () => {
     try {
       loading.value = true;
       error.value = null;
-      const issue = await githubService.getIssue(id, forceRefresh);
+      const article = await githubService.getCatalogArticle(id, forceRefresh);
       if (request !== issueRequest) return;
-      if (!issue) {
+      if (!article) {
         error.value = "文章不存在";
         router.push({ name: "404" });
         return;
       }
-      m.SetCurrentMarkdown(issue);
+      if (article.source === "api") {
+        const issue = await githubService.getIssue(id, forceRefresh);
+        if (request !== issueRequest) return;
+        if (!issue) {
+          error.value = "文章不存在";
+          router.push({ name: "404" });
+          return;
+        }
+        m.SetCurrentMarkdown({ body: issue.body ?? "" });
+        return;
+      }
+      m.SetCurrentMarkdown({ body: article.body });
     } catch (err) {
       if (request !== issueRequest) return;
       const errorInfo = handleError(err);
@@ -92,9 +108,25 @@ export const useGithubStore = defineStore("Github", () => {
     try {
       loading.value = true;
       error.value = null;
+      if (page === 1 && forceRefresh) {
+        m.ClearMarkdowns();
+        issueIndex.value = null;
+        issueIndexTask = null;
+      }
 
-      // 首次加载（第一页）时，不强制刷新，允许使用缓存
-      // 如果缓存中有数据，会先返回缓存，然后后台更新
+      const posts = await githubService.getCatalogPage(page, size, forceRefresh);
+      if (posts) {
+        if (posts.length > 0) {
+          currentPage.value = page;
+          posts.forEach((post) => m.AddMarkdown(post));
+        } else if (page === 1) {
+          currentPage.value = page;
+        }
+        hasMore.value = githubService.getHasMore();
+        return [];
+      }
+
+      // 索引不可用时保持原来的 Issue 分页
       const issues = await githubService.getIssues(page, size, forceRefresh);
 
       if (issues.length > 0) {

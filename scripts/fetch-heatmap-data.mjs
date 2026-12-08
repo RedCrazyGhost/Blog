@@ -301,12 +301,19 @@ async function fetchSteam(allowed) {
     snapshotDate: today,
     playtime: currentPlaytime,
   };
-  await mkdir(OUT_DIR, { recursive: true });
-  await writeFile(
-    STEAM_SNAPSHOT_FILE,
-    JSON.stringify(nextSnapshot, null, 2),
-    "utf8",
-  );
+  const serialized = JSON.stringify(nextSnapshot, null, 2);
+  let existingRaw = null;
+  try {
+    existingRaw = await readFile(STEAM_SNAPSHOT_FILE, "utf8");
+  } catch {
+    existingRaw = null;
+  }
+  if (existingRaw?.replace(/\n$/, "") === serialized) {
+    console.log("[fetch-heatmap] steam snapshot unchanged");
+  } else {
+    await mkdir(OUT_DIR, { recursive: true });
+    await writeFile(STEAM_SNAPSHOT_FILE, serialized, "utf8");
+  }
 
   return pruneSteamData(steamData, allowed);
 }
@@ -331,6 +338,12 @@ async function main() {
       console.warn(`[fetch-heatmap] ${id} failed:`, err?.message ?? err);
       sources[id] = id === "steam" ? { games: {}, days: {} } : {};
     }
+  }
+
+  const existing = await readJsonFile(OUT_FILE);
+  if (existing && JSON.stringify(existing.sources) === JSON.stringify(sources)) {
+    console.log(`[fetch-heatmap] unchanged ${OUT_FILE}`);
+    return;
   }
 
   const payload = {

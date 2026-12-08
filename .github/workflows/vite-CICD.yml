@@ -4,6 +4,9 @@ name: Deploy static content to Pages
 on:
   push:
     branches: ['main']
+    paths-ignore:
+      - 'public/data/**'
+      - 'content/posts/**'
   workflow_dispatch:
 
 permissions:

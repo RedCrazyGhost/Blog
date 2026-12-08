@@ -1,0 +1,114 @@
+# 每日同步 GitHub 统计、热力图和文章；Issue 变动时只同步文章
+name: Sync site data
+
+on:
+  schedule:
+    # UTC 16:00 ≈ 北京时间次日 0:00
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+  issues:
+    types: [opened, edited, closed, reopened, deleted]
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: sync-site-data
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Fetch GitHub stats
+        if: github.event_name != 'issues'
+        run: node scripts/fetch-github-stats.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VITE_GITHUB_OWNER: RedCrazyGhost
+
+      - name: Fetch heatmap data
+        if: github.event_name != 'issues'
+        run: node scripts/fetch-heatmap-data.mjs
+        env:
+          VITE_GITHUB_OWNER: RedCrazyGhost
+          VITE_LEETCODE_USER_SLUG: redcrazyghost
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+          STEAM_ID: ${{ secrets.STEAM_ID }}
+
+      - name: Commit stats and heatmap if changed
+        if: github.event_name != 'issues'
+        uses: stefanzweifel/git-auto-commit-action@v7
+        with:
+          commit_message: "chore(data): sync github stats and heatmap"
+          file_pattern: |
+            public/data/github-readme-stats.json
+            public/data/activity-heatmap.json
+            public/data/steam-playtime-snapshots.json
+
+      - name: Fetch issue posts
+        if: github.event_name != 'issues' || github.event.issue.number != 1
+        run: node scripts/fetch-posts.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VITE_GITHUB_OWNER: RedCrazyGhost
+          VITE_GITHUB_REPO: blog
+
+      - name: Commit posts if changed
+        if: github.event_name != 'issues' || github.event.issue.number != 1
+        uses: stefanzweifel/git-auto-commit-action@v7
+        with:
+          commit_message: "chore(posts): sync issue markdown"
+          file_pattern: content/posts
+          add_options: "-A"
+
+      - name: Mirror posts to CDN repository
+        if: github.event_name != 'issues' || github.event.issue.number != 1
+        env:
+          CDN_REPO: ${{ secrets.CDN_REPO }}
+          CDN_REPO_TOKEN: ${{ secrets.CDN_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          missing=""
+          if [ -z "${CDN_REPO}" ]; then
+            missing="CDN_REPO"
+          fi
+          if [ -z "${CDN_REPO_TOKEN}" ]; then
+            if [ -n "${missing}" ]; then
+              missing="${missing} CDN_REPO_TOKEN"
+            else
+              missing="CDN_REPO_TOKEN"
+            fi
+          fi
+          if [ -n "${missing}" ]; then
+            echo "缺少 secret: ${missing}，无法推送到 CDN 仓库"
+            exit 1
+          fi
+          if ! printf '%s' "${CDN_REPO}" | grep -Eq '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'; then
+            echo "CDN_REPO 格式应为 owner/repo"
+            exit 1
+          fi
+          workdir=$(mktemp -d)
+          auth=$(printf 'x-access-token:%s' "${CDN_REPO_TOKEN}" | base64 -w 0)
+          hdr="AUTHORIZATION: basic ${auth}"
+          git -c "http.extraheader=${hdr}" clone --depth 1 "https://github.com/${CDN_REPO}.git" "${workdir}"
+          mkdir -p "${workdir}/posts"
+          rsync -a --delete content/posts/ "${workdir}/posts/"
+          git -C "${workdir}" config user.name "github-actions[bot]"
+          git -C "${workdir}" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "${workdir}" add -A -- posts
+          if git -C "${workdir}" diff --cached --quiet; then
+            echo "CDN posts unchanged"
+            exit 0
+          fi
+          git -C "${workdir}" commit -m "chore(posts): sync issue markdown"
+          git -C "${workdir}" -c "http.extraheader=${hdr}" push

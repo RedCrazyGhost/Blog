@@ -9,6 +9,7 @@
     "dev": "vite",
     "fetch-heatmap": "node scripts/fetch-heatmap-data.mjs",
     "fetch-github-stats": "node scripts/fetch-github-stats.mjs",
+    "fetch-posts": "node scripts/fetch-posts.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "build-only": "vite build",
